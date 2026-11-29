@@ -36,7 +36,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/category" element={<Category />} />
+            <Route path="/category/:category" element={<Category />} />
           </Routes>
         )}
       </main>
