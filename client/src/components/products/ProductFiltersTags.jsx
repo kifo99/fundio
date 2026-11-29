@@ -1,20 +1,7 @@
 import { useMemo } from 'react';
-import { useCategoryProducts } from '../../queries/product.queries';
 
-export function ProductFiltersTags({ selectedTags, toggleTag }) {
-  const { data: categories, isLoading, isError } = useCategoryProducts();
-
-  const tags = useMemo(
-    () => [
-      ...new Set(
-        categories?.flatMap((category) => category.products.flatMap((prod) => prod.tags)) ?? [],
-      ),
-    ],
-    [categories],
-  );
-
-  if (isLoading) return <div className="p-6 text-[#3D5A45]">Loading filters…</div>;
-  if (isError) return <div className="p-6 text-red-700">Couldn't load filters.</div>;
+export function ProductFiltersTags({ products, selectedTags, toggleTag }) {
+  const tags = useMemo(() => [...new Set(products.flatMap((p) => p.tags ?? []))], [products]);
 
   return (
     <fieldset>

@@ -4,7 +4,7 @@ import { ProductFiltersHeader } from './ProductFiltersHeader';
 import { ProductFiltersSort } from './ProductFiltersSort';
 import { ProductFiltersTags } from './ProductFiltersTags';
 
-export function ProductFilters({ onApply }) {
+export function ProductFilters({ onSetFilters, products }) {
   const [sortBy, setSortBy] = useState(null);
   const [selectedTags, setSelectedTags] = useState([]);
 
@@ -16,7 +16,7 @@ export function ProductFilters({ onApply }) {
 
   function handleSubmit(e) {
     e.preventDefault();
-    onApply?.({ sortBy, tags: selectedTags });
+    onSetFilters({ sortBy, tags: selectedTags });
   }
 
   return (
@@ -34,7 +34,7 @@ export function ProductFilters({ onApply }) {
         <Divider className="w-full" />
 
         {/* Tags */}
-        <ProductFiltersTags selectedTags={selectedTags} toggleTag={toggleTag} />
+        <ProductFiltersTags products={products} selectedTags={selectedTags} toggleTag={toggleTag} />
 
         <Divider className="w-full" />
 
