@@ -22,7 +22,7 @@ export function Category() {
       <div className="pt-20 w-full min-h-screen">
         <CategoryHeader title={categoryName} />
         <Divider className={'w-[95%] my-15'} />
-        <CategoryContent data={category} />
+        <CategoryContent key={category.category} data={category} />
       </div>
     </>
   );
