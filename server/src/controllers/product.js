@@ -57,6 +57,16 @@ export const addProduct = catchAsync(async (req, res, next) => {
   });
 });
 
+export const getProduct = catchAsync(async (req, res, next) => {
+  const productId = req.params.productId;
+
+  if (!productId) throw new Error('Product id was not valid', 400);
+
+  const product = await Product.query().findById(productId);
+  if (!product) throw new Error('Product not found', 404);
+
+  res.status(200).json({ message: 'Product fetched successfully!', product: product });
+});
 // Controller for product route that delete products
 export const deleteProduct = catchAsync(async (req, res, next) => {
   const productId = req.params.productId;
