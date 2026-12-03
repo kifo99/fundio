@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   addProduct,
+  getProduct,
   deleteProduct,
   editProduct,
   getProductsByCategory,
@@ -12,6 +13,7 @@ const route = express.Router();
 // route to retrieve all products that vendor created
 route.get('/', getProductsByCategory);
 
+route.get('/:productId', getProduct);
 // route that will create product
 route.post('/', authenticate, addProduct);
 
