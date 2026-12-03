@@ -1,8 +1,8 @@
 // This is category page. The role of this page is to show user a category. For example user pressed food in category drawer it will take him to category page but category page will display its contents based on what is the selected category. So in short every category uses same page but the content is displayed based on it. Set of components that will dynamically display content
 
-import { CategoryHeader } from '../../components/products/CategoryHeader';
+import { CategoryHeader } from '../../components/category/CategoryHeader';
 import { Divider } from '../../components/ui/Divider';
-import { CategoryContent } from '../../components/products/CategoryContent';
+import { CategoryContent } from '../../components/category/CategoryContent';
 import { useCategoryProducts } from '../../queries/product.queries';
 import { useParams } from 'react-router';
 

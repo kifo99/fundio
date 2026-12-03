@@ -1,5 +1,6 @@
 import { ProductCardHeader } from './ProductCardHeader';
 import { ProductCardContent } from './ProductCardContent';
+import { NavLink } from 'react-router';
 
 export function ProductCard({ product }) {
   return (
