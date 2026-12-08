@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { ArrowLeft, Euro, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { ArrowLeft, Euro, Minus, Plus, ShoppingCart, Store } from 'lucide-react';
+import { useGetVendor } from '../../queries/user.queries';
 
 const UNITS = [
   { value: 'pcs', label: 'Pieces' },
@@ -11,6 +12,8 @@ const UNITS = [
 export function ProductContent({ product }) {
   const navigate = useNavigate();
   const images = product.images?.length ? product.images : [product.productImg];
+
+  const { data: vendor, isLoading, isError } = useGetVendor(product.vendorId);
 
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -38,7 +41,7 @@ export function ProductContent({ product }) {
       <div className="grid gap-8 md:grid-cols-2">
         {/* Images */}
         <div className="flex flex-col gap-3">
-          <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#EEF2EC]">
+          <div className="aspect-4/3 w-full overflow-hidden rounded-xl bg-[#EEF2EC]">
             <img
               src={images[activeImage]}
               alt={product.productName}
@@ -66,6 +69,33 @@ export function ProductContent({ product }) {
 
         {/* Info */}
         <div className="flex flex-col gap-5">
+          {/* Vendor */}
+          {isLoading && <div className="h-12 w-48 animate-pulse rounded-lg bg-[#EEF2EC]" />}
+
+          {vendor && (
+            <Link
+              to={`/vendor/${product.vendorId}`}
+              className="flex w-fit items-center gap-3 rounded-lg border border-[#3D5A45]/20 px-3 py-2 transition-colors hover:border-[#3D5A45] hover:bg-[#3D5A45]/5"
+            >
+              <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[#EEF2EC] text-[#3D5A45]">
+                {vendor.avatar ? (
+                  <img src={vendor.avatar} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <Store size={20} />
+                )}
+              </span>
+              <span className="flex flex-col leading-tight">
+                <span className="text-xs text-gray-500">Sold by</span>
+                <span className="font-semibold text-[#3D5A45]">
+                  {vendor.name ?? `Vendor #${product.vendorId}`}
+                </span>
+              </span>
+            </Link>
+          )}
+
+          {isError && <p className="text-sm text-gray-500">Vendor info unavailable.</p>}
+
+          {/* Price */}
           <div className="flex items-baseline gap-3">
             <p className="flex items-center text-3xl font-bold text-[#B78449]">
               <Euro size={26} strokeWidth={2.5} />
