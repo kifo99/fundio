@@ -1,5 +1,5 @@
 import { Drawer } from '../ui/Drawer';
-import { CategoryList } from './CategoryList';
+import { CategoryList } from '../category/CategoryList';
 
 export function ProductsCategoriesDrawer({ isOpen, onClose }) {
   return (

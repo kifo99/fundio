@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ProductFilters } from './ProductFilters';
-import { ProductGrid } from './ProductGrid';
+import { ProductFilters } from '../product/ProductFilters';
+import { ProductGrid } from '../product/ProductGrid';
 
 const DEFAULT_FILTERS = { sortBy: null, tags: [] };
 
