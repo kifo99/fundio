@@ -4,13 +4,14 @@ import { Auth } from './pages/auth/signup/Auth';
 import { Home } from './pages/home/Home';
 import { Category } from './pages/category/Category';
 import { Product } from './pages/product/Product';
+import { User } from './pages/user/User';
 import { Route, Routes } from 'react-router';
 import { Toaster } from 'sonner';
 import { useMe } from './queries/auth.queries';
 import { useDispatch } from 'react-redux';
 import { logout, setCredentials } from './store/authSlice';
 import { Spinner } from './components/ui/Spinner';
-import { ProductsCategoriesDrawer } from './components/category/ProductsCategoriesDrawer';
+import { ProductsCategoriesDrawer } from './components/product/ProductsCategoriesDrawer';
 
 function App() {
   const dispatch = useDispatch();
@@ -39,6 +40,7 @@ function App() {
             <Route path="/auth" element={<Auth />} />
             <Route path="/category/:category" element={<Category />} />
             <Route path="/product/:productId" element={<Product />} />
+            <Route path="/user/:userId" element={<User />} />
           </Routes>
         )}
       </main>
