@@ -1,27 +1,43 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { getErrorMessages } from '../utils/getErrorMessages.js';
-import store from '../store/store.js';
-import { logout } from '../store/authSlice.js';
 import { notify } from '../utils/notify.jsx';
-
-api.interceptors.response.use(
-  (res) => res,
-  (err) => {
-    const isAuthRoute = err.config?.url?.startsWith('/auth/');
-    if (err.response?.status === 401 && !isAuthRoute) store.dispatch(logout());
-    return Promise.reject(err);
-  },
-);
 
 const getCart = async () => (await api.get('/cart')).data;
 const createCart = async () => (await api.post('/cart')).data;
+const createCartItem = async ({ cartId, productId, quantity }) =>
+  (await api.post(`/cart/${cartId}/${productId}/item`, { quantity })).data;
 
-// export const useAddToCart = () =>
-//   useMutation({
-//     mutationFn: addItemToCart,
-//     onSuccess: () => notify.success('Product added to cart!'),
-//     onError: (error) => {
-//       getErrorMessages(error).forEach((message) => notify.error(message));
-//     },
-//   });
+export const useCart = (enabled = true) =>
+  useQuery({
+    queryKey: ['cart'],
+    queryFn: getCart,
+    enabled,
+  });
+
+export const useCreateCart = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createCart,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
+    onError: (error) => {
+      getErrorMessages(error).forEach((message) => notify.error(message));
+    },
+  });
+};
+
+export const useAddToCart = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createCartItem,
+    onSuccess: () => {
+      notify.success('Product added to cart!');
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    },
+    onError: (error) => {
+      getErrorMessages(error).forEach((message) => notify.error(message));
+    },
+  });
+};

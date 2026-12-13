@@ -1,31 +1,18 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import store from '../store/store.js';
 import { logout } from '../store/authSlice.js';
 import { notify } from '../utils/notify.jsx';
 import { api } from '../lib/api.js';
 
-api.interceptors.response.use(
-  (res) => res,
-  (err) => {
-    const isAuthRoute = err.config?.url?.startsWith('/auth/');
-    if (err.response?.status === 401 && !isAuthRoute) store.dispatch(logout());
-    return Promise.reject(err);
-  },
-);
-
 const login = async (data) => (await api.post('/auth/login', data)).data;
 const signup = async (data) => (await api.post('/auth/signup', data)).data;
-const getMe = async (data) => (await api.get('/auth/me', data)).data;
+const getMe = async () => (await api.get('/auth/me')).data;
 const logoutRequest = async () => await api.post('/auth/logout');
 
 export const useLogin = () => {
   return useMutation({
     mutationFn: login,
-    onSuccess: (data) => {
-      notify.success('User logged in!');
-
-      return data;
-    },
+    onSuccess: () => notify.success('User logged in!'),
     onError: (error) => {
       console.log(`The error is: ${error}`);
     },
@@ -35,10 +22,7 @@ export const useLogin = () => {
 export const useSignup = () => {
   return useMutation({
     mutationFn: signup,
-    onSuccess: (data) => {
-      notify.success('User logged in!');
-      return data;
-    },
+    onSuccess: () => notify.success('Account created!'),
     onError: (error) => {
       console.log(`The error is: ${error}`);
     },
@@ -54,10 +38,14 @@ export const useMe = () =>
   });
 
 export const useLogout = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: logoutRequest,
     onSuccess: () => {
       store.dispatch(logout());
+      queryClient.removeQueries({ queryKey: ['me'] });
+      queryClient.removeQueries({ queryKey: ['cart'] });
       notify.success('User logged out!');
     },
     onError: (error) => {
