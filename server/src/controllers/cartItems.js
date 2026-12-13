@@ -7,9 +7,7 @@ export const getCartItem = catchAsync(async (req, res, next) => {
   const productId = req.params.productId;
   if (!productId) throw new ApiError('Product id is not valid', 400);
 
-  const item = await CartItems.query()
-    .select('*')
-    .where('productId', '=', productId);
+  const item = await CartItems.query().select('*').where('productId', '=', productId);
   if (!item) throw new ApiError('Item was not found', 404);
 
   res.status(200).json({
@@ -18,45 +16,68 @@ export const getCartItem = catchAsync(async (req, res, next) => {
   });
 });
 
-export const addToCart = catchAsync(async (req, res, next) => {
-  const cartId = req.params.cartId;
-  const { productId, quantity } = req.body;
+export const createCartItem = catchAsync(async (req, res, next) => {
+  const userId = req.user.userId;
+  const { cartId, productId } = req.params;
+  const quantity = req.body.quantity;
 
-  if (!cartId) throw new ApiError('Cart id is not valid!', 400);
+  if (!cartId || !productId) throw new ApiError('cartId and productId are required', 400);
+
+  if (!Number.isInteger(quantity) || quantity < 1)
+    throw new ApiError('quantity must be a positive integer', 400);
+
   const cart = await Cart.query().findById(cartId);
 
   if (!cart) throw new ApiError('Cart was not found!', 404);
-  const items = await cart.$relatedQuery('items');
-  const containsItem = [];
 
-  if (!items) throw new ApiError('Items were not found!', 404);
-  items.forEach((item) => {
-    if (item.productId === productId) containsItem.push(item);
-  });
+  if (String(cart.userId) !== String(userId))
+    throw new ApiError('User is not authorized to create this cart item!', 403);
 
-  if (containsItem.length > 0)
-    throw new ApiError('Product already exist!', 409);
+  await CartItems.query().insert({ cartId, productId, quantity });
+
+  res.status(200).json({ message: 'Cart item was created' });
+});
+
+export const addToCart = catchAsync(async (req, res) => {
+  const userId = req.user.userId;
+  const { cartId, productId } = req.params;
+  const { quantity } = req.body;
+
+  if (!Number.isInteger(quantity) || quantity < 1)
+    throw new ApiError('quantity must be a positive integer', 400);
+
+  const cart = await Cart.query().findById(cartId);
+  if (!cart) throw new ApiError('Cart was not found!', 404);
+
+  if (String(cart.userId) !== String(userId))
+    throw new ApiError('User is not authorized to modify this cart!', 403);
+
+  const product = await Product.query().findById(productId);
+  if (!product) throw new ApiError('Product was not found!', 404);
+
+  const existing = await CartItems.query().findOne({ cartId, productId });
+  if (existing) throw new ApiError('Product already exists in cart!', 409);
 
   const item = await CartItems.query().insert({
     cartId: Number(cartId),
-    productId,
+    productId: Number(productId),
     quantity,
   });
 
-  res.status(200).json({
-    message: 'Successfully added to cart',
-    item: item,
-  });
+  res.status(201).json({ message: 'Successfully added to cart', item });
 });
 
-export const removeFromCart = catchAsync(async (req, res, next) => {
-  const itemId = req.params.itemId;
-  if (!itemId) throw new ApiError('Item id is not valid', 400);
+export const removeFromCart = catchAsync(async (req, res) => {
+  const { itemId } = req.params;
+  const userId = req.user.userId;
 
-  const item = await CartItems.query().deleteById(itemId);
-  if (!itemId) throw new ApiError('Item was not found!', 404);
+  const item = await CartItems.query().findById(itemId).withGraphFetched('cart');
+  if (!item) throw new ApiError('Item was not found!', 404);
 
-  res.status(200).json({
-    message: 'Item successfully removed from cart',
-  });
+  if (String(item.cart.userId) !== String(userId))
+    throw new ApiError('User is not authorized to modify this cart!', 403);
+
+  await CartItems.query().deleteById(itemId);
+
+  res.status(200).json({ message: 'Item successfully removed from cart' });
 });

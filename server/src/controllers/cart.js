@@ -1,11 +1,11 @@
 import Cart from '../data/models/Cart.js';
+import CartItems from '../data/models/CartItems.js';
 import ApiError from '../utils/ApiError.js';
 import catchAsync from '../utils/catchAsync.js';
 
 // retrieves user cart
 export const getCart = catchAsync(async (req, res, next) => {
   const userId = req.user.userId;
-  if (!userId) throw new ApiError('User id is not valid', 400);
 
   const cart = await Cart.query().select('*').where('userId', '=', userId);
   if (!cart) throw new ApiError('Cart not found', 404);
@@ -35,7 +35,6 @@ export const getItems = catchAsync(async (req, res, next) => {
 // creates user cart
 export const addCart = catchAsync(async (req, res, next) => {
   const userId = req.user.userId;
-  if (!userId) throw new ApiError('User id is not valid', 400);
 
   const cart = await Cart.query().insert({
     userId: Number(userId),
