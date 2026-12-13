@@ -8,7 +8,7 @@ const route = express.Router();
 route.get('/:productId/item', authenticate, getCartItem);
 
 // route that will add item to cart
-route.post('/:cartId/item', authenticate, addToCart);
+route.post('/:cartId/:productId/item', authenticate, addToCart);
 
 // route that will delete item from cart
 route.delete('/:itemId', authenticate, removeFromCart);

@@ -16,28 +16,6 @@ export const getCartItem = catchAsync(async (req, res, next) => {
   });
 });
 
-export const createCartItem = catchAsync(async (req, res, next) => {
-  const userId = req.user.userId;
-  const { cartId, productId } = req.params;
-  const quantity = req.body.quantity;
-
-  if (!cartId || !productId) throw new ApiError('cartId and productId are required', 400);
-
-  if (!Number.isInteger(quantity) || quantity < 1)
-    throw new ApiError('quantity must be a positive integer', 400);
-
-  const cart = await Cart.query().findById(cartId);
-
-  if (!cart) throw new ApiError('Cart was not found!', 404);
-
-  if (String(cart.userId) !== String(userId))
-    throw new ApiError('User is not authorized to create this cart item!', 403);
-
-  await CartItems.query().insert({ cartId, productId, quantity });
-
-  res.status(200).json({ message: 'Cart item was created' });
-});
-
 export const addToCart = catchAsync(async (req, res) => {
   const userId = req.user.userId;
   const { cartId, productId } = req.params;
