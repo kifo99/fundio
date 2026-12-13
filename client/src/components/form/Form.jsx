@@ -31,7 +31,7 @@ export function Form({ className, mutation, onSetUserInput, children }) {
       onSuccess: onAuthSuccess,
       onError: (err) => dispatch(setError(getErrorMessages(err))),
     });
-    onSetUserInput(data);
+    onSetUserInput?.(data);
   }
 
   return (

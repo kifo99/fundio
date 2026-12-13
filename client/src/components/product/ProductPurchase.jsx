@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useSelector } from 'react-redux';
 import { ShoppingCart } from 'lucide-react';
 import { QuantityInput } from './QuantityInput';
+import { useAddToCart } from '../../queries/cart.queries.js';
 
 const UNITS = [
   { value: 'pcs', label: 'Pieces' },
@@ -9,14 +12,21 @@ const UNITS = [
 ];
 
 export function ProductPurchase({ productId, unitPrice }) {
+  const navigate = useNavigate();
+  const isAuth = useSelector((state) => state.auth.isAuth);
   const [quantity, setQuantity] = useState(1);
   const [unit, setUnit] = useState('pcs');
+  const addToCart = useAddToCart();
 
   const total = unitPrice * quantity;
 
   function handleAddToCart() {
-    // TODO: dispatch to cart
-    console.log({ productId, quantity, unit });
+    if (!isAuth) {
+      navigate('/auth', { state: { pendingCartItem: { productId, quantity } } });
+      return;
+    }
+
+    addToCart.mutate({ productId, quantity });
   }
 
   return (
@@ -45,6 +55,7 @@ export function ProductPurchase({ productId, unitPrice }) {
         <button
           type="button"
           onClick={handleAddToCart}
+          disabled={addToCart.isPending}
           className="flex items-center gap-2 rounded-xl bg-[#3D5A45] px-5 py-3 font-bold text-white transition-colors hover:bg-[#2f4636] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D5A45] focus-visible:ring-offset-2"
         >
           <ShoppingCart size={20} />
