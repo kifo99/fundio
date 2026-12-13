@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useSelector } from 'react-redux';
 import { ShoppingCart } from 'lucide-react';
 import { QuantityInput } from './QuantityInput';
-import { useAddToCart } from '../../queries/cart.queries.js';
+import { useAddToCart, useCart, useCreateCart } from '../../queries/cart.queries';
 
 const UNITS = [
   { value: 'pcs', label: 'Pieces' },
@@ -16,17 +16,30 @@ export function ProductPurchase({ productId, unitPrice }) {
   const isAuth = useSelector((state) => state.auth.isAuth);
   const [quantity, setQuantity] = useState(1);
   const [unit, setUnit] = useState('pcs');
-  const addToCart = useAddToCart();
+
+  const { data: cartData, isLoading: isCartLoading } = useCart(isAuth);
+  const { mutateAsync: createCart, isPending: isCreatingCart } = useCreateCart();
+  const { mutate: addToCart, isPending: isAdding } = useAddToCart();
 
   const total = unitPrice * quantity;
+  const isBusy = isCartLoading || isCreatingCart || isAdding;
+  console.log(isAuth);
 
-  function handleAddToCart() {
+  async function handleAddToCart() {
     if (!isAuth) {
       navigate('/auth', { state: { pendingCartItem: { productId, quantity } } });
       return;
     }
 
-    addToCart.mutate({ productId, quantity });
+    // server returns an array of the user's carts
+    let cartId = cartData?.cart?.[0]?.id;
+
+    if (!cartId) {
+      const created = await createCart();
+      cartId = created.cart.id;
+    }
+
+    addToCart({ cartId, productId, quantity });
   }
 
   return (
@@ -55,11 +68,11 @@ export function ProductPurchase({ productId, unitPrice }) {
         <button
           type="button"
           onClick={handleAddToCart}
-          disabled={addToCart.isPending}
-          className="flex items-center gap-2 rounded-xl bg-[#3D5A45] px-5 py-3 font-bold text-white transition-colors hover:bg-[#2f4636] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D5A45] focus-visible:ring-offset-2"
+          disabled={isBusy}
+          className="flex items-center gap-2 rounded-xl bg-[#3D5A45] px-5 py-3 font-bold text-white transition-colors hover:bg-[#2f4636] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D5A45] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <ShoppingCart size={20} />
-          Add to cart
+          {isAdding ? 'Adding…' : 'Add to cart'}
         </button>
       </div>
     </>
