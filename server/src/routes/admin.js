@@ -1,10 +1,14 @@
 import express from 'express';
 import { getVendor, verifyVendor } from '../controllers/admin.js';
-import { authenticate } from '../middleware/authentication.js';
+import { protect } from '../middleware/protect.js';
+import { restrictTo } from '../middleware/restrictTo.js';
+import { ROLES } from '../utils/roles.js';
 
 const route = express.Router();
 
-route.get('/vendor/:id', authenticate, getVendor);
-route.patch('/verify/vendor/:id', authenticate, verifyVendor);
+route.use(protect, restrictTo(ROLES.ADMIN));
+
+route.get('/vendor/:id', getVendor);
+route.patch('/verify/vendor/:id', verifyVendor);
 
 export default route;

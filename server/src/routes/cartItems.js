@@ -1,15 +1,13 @@
 import express from 'express';
 import { addToCart, getCartItem, removeFromCart } from '../controllers/cartItems.js';
-import { authenticate } from '../middleware/authentication.js';
+import { protect } from '../middleware/protect.js';
 
 const route = express.Router();
 
-// route that will retrieve cart item
-route.get('/:productId/item', authenticate, getCartItem);
+route.use(protect);
 
-// route that will add item to cart
-route.post('/:cartId/:productId/item', authenticate, addToCart);
+route.get('/:productId/item', getCartItem);
+route.post('/:cartId/:productId/item', addToCart);
+route.delete('/items/:itemId', removeFromCart);
 
-// route that will delete item from cart
-route.delete('/:itemId', authenticate, removeFromCart);
 export default route;
