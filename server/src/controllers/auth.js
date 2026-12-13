@@ -5,80 +5,71 @@ import { validationResult } from 'express-validator';
 import bcrypt from 'bcrypt';
 import 'dotenv/config';
 import { signToken } from '../utils/signToken.js';
+import { ROLES } from '../utils/roles.js';
 
-// signup function
-export const signup = catchAsync(async (req, res, next) => {
-  const { firstName, lastName, email, password } = req.body;
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+};
+
+function sendAuthResponse(res, user, status) {
+  const token = signToken(user);
+  res.cookie('token', token, { ...cookieOptions, maxAge: 24 * 60 * 60 * 1000 });
+
+  const { password, ...safeUser } = user;
+
+  res.status(status).json({
+    message: `Welcome: ${user.firstName}`,
+    user: safeUser,
+  });
+}
+
+function assertValid(req) {
   const errors = validationResult(req);
-  const formattedErrors = errors.formatWith((err) => err.msg);
-  if (!errors.isEmpty()) throw new ApiError(formattedErrors.array(), 400);
+  if (!errors.isEmpty()) {
+    const messages = errors.formatWith((err) => err.msg).array();
+    throw new ApiError(messages, 400);
+  }
+}
+
+export const signup = catchAsync(async (req, res) => {
+  assertValid(req);
+  const { firstName, lastName, email, password } = req.body;
+
+  const existing = await User.query().findOne({ email });
+  if (existing) throw new ApiError('Email is already in use', 409);
 
   const hashedPassword = await bcrypt.hash(password, Number(process.env.SALT));
 
   const user = await User.query().insert({
-    firstName: firstName,
-    lastName: lastName,
-    email: email,
+    firstName,
+    lastName,
+    email,
     password: hashedPassword,
-    role: 'User',
-  });
-  const token = signToken(user);
-
-  res.cookie('token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000,
+    role: ROLES.USER,
   });
 
-  const { password: _pw, ...safeUser } = user;
-
-  res.status(201).json({
-    message: `Welcome: ${user.firstName}`,
-    user: safeUser,
-  });
+  sendAuthResponse(res, user, 201);
 });
 
-// login function
-export const login = catchAsync(async (req, res, next) => {
+export const login = catchAsync(async (req, res) => {
+  assertValid(req);
   const { email, password } = req.body;
-  const errors = validationResult(req);
-  const formattedErrors = errors.formatWith((err) => err.msg);
-  if (!errors.isEmpty()) throw new ApiError(formattedErrors.array(), 400);
 
   const user = await User.query().findOne({ email });
   const valid = user && (await bcrypt.compare(password, user.password));
   if (!valid) throw new ApiError('Invalid email or password', 401);
 
-  const token = signToken(user);
-
-  res.cookie('token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000,
-  });
-
-  const { password: _pw, ...safeUser } = user;
-
-  res.status(201).json({
-    message: `Welcome: ${user.firstName}`,
-    user: safeUser,
-  });
+  sendAuthResponse(res, user, 200);
 });
 
-export const logout = catchAsync(async (req, res, next) => {
-  res.clearCookie('token', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-  });
-
+export const logout = catchAsync(async (req, res) => {
+  res.clearCookie('token', cookieOptions);
   res.status(200).json({ message: 'Logged out' });
 });
 
-export const me = catchAsync(async (req, res, next) => {
+export const me = catchAsync(async (req, res) => {
   const { password, ...safeUser } = req.user;
-
   res.status(200).json({ user: safeUser });
 });

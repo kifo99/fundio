@@ -1,62 +1,44 @@
 import Cart from '../data/models/Cart.js';
 import CartItems from '../data/models/CartItems.js';
-import ApiError from '../utils/ApiError.js';
 import catchAsync from '../utils/catchAsync.js';
+import { getOwnedCart } from '../utils/getOwnedCart.js';
 
-// retrieves user cart
-export const getCart = catchAsync(async (req, res, next) => {
-  const userId = req.user.userId;
+// retrieves the user's carts (array, the client reads cart[0])
+export const getCart = catchAsync(async (req, res) => {
+  const cart = await Cart.query().where('userId', req.user.id);
 
-  const cart = await Cart.query().select('*').where('userId', '=', userId);
-  if (!cart) throw new ApiError('Cart not found', 404);
-
-  res.status(200).json({
-    message: 'User cart',
-    cart: cart,
-  });
+  res.status(200).json({ message: 'User cart', cart });
 });
 
-export const getItems = catchAsync(async (req, res, next) => {
-  const cartId = req.params.cartId;
-  if (!cartId) throw new ApiError('Cart id not valid', 400);
-
-  const cart = await Cart.query().findById(cartId);
-  if (!cart) throw new ApiError('Cart not found', 404);
-
+export const getItems = catchAsync(async (req, res) => {
+  const cart = await getOwnedCart(req.params.cartId, req.user.id);
   const items = await cart.$relatedQuery('items');
-  if (!items) throw new ApiError('Items not found', 404);
 
-  res.status(200).json({
-    message: 'Successfully fetched items',
-    items: items,
-  });
+  res.status(200).json({ message: 'Successfully fetched items', items });
 });
 
-// creates user cart
-export const addCart = catchAsync(async (req, res, next) => {
-  const userId = req.user.userId;
+// creates the user's cart, or returns the existing one
+export const addCart = catchAsync(async (req, res) => {
+  const userId = Number(req.user.id);
 
-  const cart = await Cart.query().insert({
-    userId: Number(userId),
-  });
+  const existing = await Cart.query().findOne({ userId });
+  if (existing) {
+    return res.status(200).json({ message: 'Cart already exists', cart: existing });
+  }
 
-  res.status(200).json({
-    message: 'Cart created successfully',
-    cart: cart,
-  });
+  const cart = await Cart.query().insert({ userId });
+
+  res.status(201).json({ message: 'Cart created successfully', cart });
 });
 
-export const deleteCart = catchAsync(async (req, res, next) => {
-  const cartId = req.params.cartId;
-  if (!cartId) throw new ApiError('Cart id is not valid', 400);
+export const deleteCart = catchAsync(async (req, res) => {
+  const { cartId } = req.params;
+  await getOwnedCart(cartId, req.user.id);
 
-  const cart = await Cart.query().deleteById(cartId);
-  if (!cart) throw new ApiError('Cart not found', 404);
-
-  if (cart.userId !== req.user.userId)
-    throw new ApiError('You do not have permission to modify this cart', 403);
-
-  res.status(200).json({
-    message: 'Cart deleted.',
+  await Cart.transaction(async (trx) => {
+    await CartItems.query(trx).delete().where('cartId', cartId);
+    await Cart.query(trx).deleteById(cartId);
   });
+
+  res.status(200).json({ message: 'Cart deleted.' });
 });

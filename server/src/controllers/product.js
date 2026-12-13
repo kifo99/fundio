@@ -21,27 +21,24 @@ export const getProductsByCategory = catchAsync(async (req, res, next) => {
 
 // Controller for product route that retrieves products vendor created
 export const getVendorsProducts = catchAsync(async (req, res, next) => {
-  const vendorId = req.user.userId;
-  if (!vendorId) throw new ApiError('Vendor id was not valid', 400);
+  const vendorId = req.user.id;
 
   const vendor = await User.query().findById(vendorId);
   if (!vendor) throw new ApiError('Vendor was not found!', 404);
 
   const products = await vendor.$relatedQuery('products');
-  if (!products) throw new ApiError('Vendor was not found!', 404);
 
   res.status(200).json({
     message: 'Products vendor created',
-    products: products,
+    products,
   });
 });
 
 // Controller for product route that adds products
 export const addProduct = catchAsync(async (req, res, next) => {
-  const vendorId = req.user.userId;
+  const vendorId = req.user.id;
   const { productName, price, productImg, description, discount } = req.body;
 
-  if (!vendorId) throw new ApiError('Vendor id was not valid', 401);
   const product = await Product.query().insert({
     vendorId: Number(vendorId),
     productName,
@@ -53,29 +50,28 @@ export const addProduct = catchAsync(async (req, res, next) => {
 
   res.status(201).json({
     message: 'Successfully added product',
-    product: product,
+    product,
   });
 });
 
+// Controller for product route that retrieves a single product
 export const getProduct = catchAsync(async (req, res, next) => {
   const productId = req.params.productId;
 
-  if (!productId) throw new Error('Product id was not valid', 400);
-
   const product = await Product.query().findById(productId);
-  if (!product) throw new Error('Product not found', 404);
+  if (!product) throw new ApiError('Product not found', 404);
 
-  res.status(200).json({ message: 'Product fetched successfully!', product: product });
+  res.status(200).json({ message: 'Product fetched successfully!', product });
 });
+
 // Controller for product route that delete products
 export const deleteProduct = catchAsync(async (req, res, next) => {
   const productId = req.params.productId;
 
-  if (!productId) throw new Error('Product id was not valid', 400);
-
   const product = await Product.query().findById(productId);
   if (!product) throw new ApiError('Product not found!', 404);
-  if (product.vendorId !== req.user.userId)
+
+  if (String(product.vendorId) !== String(req.user.id))
     throw new ApiError('You do not have permission to modify this product', 403);
 
   await product.$query().delete();
@@ -86,23 +82,24 @@ export const deleteProduct = catchAsync(async (req, res, next) => {
 // Controller for product route that edit products
 export const editProduct = catchAsync(async (req, res, next) => {
   const productId = req.params.productId;
-  if (!productId) throw new ApiError('Product id was not valid', 400);
   const { productName, price, productImg, description, discount } = req.body;
 
   const product = await Product.query().findById(productId);
   if (!product) throw new ApiError('Product not found', 404);
 
-  if (product.vendorId !== req.user.userId)
+  if (String(product.vendorId) !== String(req.user.id))
     throw new ApiError('You do not have permission to modify this product', 403);
 
+  // whitelist: a vendor can't change vendorId, id, createdAt, etc.
+  const allowed = { productName, price, productImg, description, discount };
   const updates = Object.fromEntries(
-    Object.entries(req.body).filter(([key, value]) => value !== undefined),
+    Object.entries(allowed).filter(([, value]) => value !== undefined),
   );
 
   const updatedProduct = await product.$query().patchAndFetch(updates);
 
   res.status(200).json({
-    message: 'Successfully added product',
+    message: 'Successfully updated product',
     product: updatedProduct,
   });
 });
