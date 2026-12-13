@@ -33,11 +33,6 @@ export default class Cart extends Model {
           to: 'user.id',
         },
       },
-    };
-  }
-
-  static get relationMappings() {
-    return {
       items: {
         relation: Model.HasManyRelation,
         modelClass: CartItems,

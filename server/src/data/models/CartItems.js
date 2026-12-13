@@ -1,6 +1,6 @@
+import path from 'node:path';
 import { Model } from 'objection';
 import Product from './Product.js';
-import Cart from './Cart.js';
 
 export default class CartItems extends Model {
   static get tableName() {
@@ -24,7 +24,7 @@ export default class CartItems extends Model {
   static get relationMappings() {
     return {
       product: {
-        relation: Model.ManyToManyRelation,
+        relation: Model.BelongsToOneRelation,
         modelClass: Product,
         join: {
           from: 'cartItems.productId',
@@ -33,8 +33,8 @@ export default class CartItems extends Model {
       },
 
       cart: {
-        relation: Model.ManyToManyRelation,
-        modelClass: Cart,
+        relation: Model.BelongsToOneRelation,
+        modelClass: path.join(import.meta.dirname, 'Cart.js'),
         join: {
           from: 'cartItems.cartId',
           to: 'cart.id',
