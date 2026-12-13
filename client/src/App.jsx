@@ -24,9 +24,8 @@ function App() {
 
   useEffect(() => {
     if (isError) dispatch(logout());
-  });
+  }, [isError, dispatch]);
 
-  if (isLoading) return null;
   return (
     <div>
       <Navigation onSetIsDrawerOpen={setIsDrawerOpen} />
