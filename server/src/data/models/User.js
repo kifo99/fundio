@@ -10,6 +10,14 @@ export default class User extends Model {
     this.createdAt = new Date().toISOString();
   }
 
+  // Runs whenever the model is serialized (res.json, JSON.stringify).
+  // The password hash can never leave the server, even if a controller forgets to strip it.
+  $formatJson(json) {
+    json = super.$formatJson(json);
+    delete json.password;
+    return json;
+  }
+
   static get jsonSchema() {
     return {
       type: 'object',
