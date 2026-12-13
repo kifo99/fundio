@@ -1,12 +1,11 @@
-import { Menu, Globe, CircleUser, ShoppingBasket, X, Logs } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useSelector } from 'react-redux';
 import { DesktopNavLinks } from './DesktopNavLinks';
 import { BackdropOverlay } from './BackdropOverlay';
 import { MobileNavLinks } from './MobileNavLinks';
 import { NavMenuButton } from './NavMenuButton';
 import { NavTitle } from './NavTitle';
+
 export function Navigation({ onSetIsDrawerOpen }) {
   const [isOpen, setIsOpen] = useState(false);
   const isAuth = useSelector((state) => state.auth.isAuth);
@@ -27,6 +26,7 @@ export function Navigation({ onSetIsDrawerOpen }) {
         onSetIsOpen={setIsOpen}
         onSetIsDrawerOpen={onSetIsDrawerOpen}
         isOpen={isOpen}
+        isAuth={isAuth}
       />
     </div>
   );
