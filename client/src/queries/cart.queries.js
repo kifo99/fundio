@@ -3,10 +3,10 @@ import { api } from '../lib/api.js';
 import { getErrorMessages } from '../utils/getErrorMessages.js';
 import { notify } from '../utils/notify.jsx';
 
-const getCart = async () => (await api.get('/cart')).data;
-const createCart = async () => (await api.post('/cart')).data;
+const getCart = async () => (await api.get('/cartItems')).data;
+const createCart = async () => (await api.post('/cartItems')).data;
 const createCartItem = async ({ cartId, productId, quantity }) =>
-  (await api.post(`/cart/${cartId}/${productId}/item`, { quantity })).data;
+  (await api.post(`/cartItems/${cartId}/${productId}/item`, { quantity })).data;
 
 export const useCart = (enabled = true) =>
   useQuery({
